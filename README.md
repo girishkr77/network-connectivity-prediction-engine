@@ -45,7 +45,7 @@ python collector.py
 
 - Completely Offline and Optimized
 - click here for detailed framework compute and batter consumption detailes:
-<a href="documents/NetGuard_Performance_Dashboard.html" target="_blank">detailes</a>
+<a href="http://13.201.10.40:9002/" target="_blank">detailes</a>
 
 ![Completely Offline Preview](documents/screenshorts/NetGuard_Performance_Report_session_cleaned.png)
 
@@ -58,7 +58,7 @@ python collector.py
 ![Completely Offline Preview](documents/screenshorts/bootloaderengine.png)
 
 - click here for detailed framework compute and batter consumption detailes:
-<a href="documents/cellular_connectivity_4tier_dashboard.html" target="_blank">detailes</a>
+<a href="http://13.201.10.40:9003/" target="_blank">detailes</a>
 
 - Smart network preduction
 ![Completely Offline Preview](documents/screenshorts/cellular_connectivity_4tier_dashboard.png)
@@ -70,6 +70,10 @@ python collector.py
 Insert gif or link to demo
 
 ![Termux Demo](https://your-hosting-site.com)
+
+## Technical_design
+ 
+<a href="http://13.201.10.40:9004/Technical_Design.pdf" target="_blank">Technical document</a>
 
 
 ## 📁 Project Directory Structure
