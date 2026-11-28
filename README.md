@@ -9,7 +9,7 @@ NetGuard is an offline-first background automation engine that tracks mobile sig
 NetGuard is a lightweight, proactive connectivity guard designed to run entirely on-device within Android mobile sandboxes (via Termux). The system works by running an automated background collector that logs live GPS coordinates alongside real-time cellular signal strength metrics (RSRP/RSRQ) straight into a fast local SQLite database. To protect your phone from slowing down, an intelligent resource-aware RAM Guard actively checks system memory before letting processing happen. When cleared, the Map Generator takes high-precision coordinates and groups them into simple 111-metre grid zones to map exactly where connections drop. By calculating your live trajectory, NetGuard projects your path forward and fires a pre-emptive alert before you lose signal, keeping your data safe and workflows uninterrupted—completely offline and without needing a cloud connection.
 ## Architecture Diagram
 
-![Architecture Diagram](documents/Architecture_Diagram.png)
+![Architecture Diagram](documents/screenshorts/Architecture_Diagram.png)
 
 
 ## Developer Setup Guide
@@ -40,23 +40,29 @@ python collector.py
 ```
 
 ## Features
-
-- Completely Offline and Optimized
-click this link for detailed framework compute and batter consumption detailes:
-<a href="https://github.com" target="_blank">detailes</a>
-
-![Completely Offline Preview](documents/NetGuard_Performance_Report_session_cleaned.png)
-
-- Background Data Collector
-![Completely Offline Preview](doc/screenshots/offline_mode.gif)
-- Smart Location Bucketing
-![Completely Offline Preview](doc/screenshots/offline_mode.gif)
 - Early Warning Alerts
 ![Completely Offline Preview](doc/screenshots/offline_mode.gif)
+
+- Completely Offline and Optimized
+- click here for detailed framework compute and batter consumption detailes:
+<a href="documents/NetGuard_Performance_Dashboard.html" target="_blank">detailes</a>
+
+![Completely Offline Preview](documents/screenshorts/NetGuard_Performance_Report_session_cleaned.png)
+
 - centralized zoned map with network score.
-![Completely Offline Preview](doc/screenshots/offline_mode.gif)
+- click here for detailed framework compute and batter consumption detailes:
+<a href="http://13.201.10.40:9001/" target="_blank">detailes</a>
+
+![Completely Offline Preview](documents/screenshorts/central_mapped_zones.png)
+- Background boot-loader deman
+![Completely Offline Preview](documents/screenshorts/bootloaderengine.png)
+
+- click here for detailed framework compute and batter consumption detailes:
+<a href="documents/cellular_connectivity_4tier_dashboard.html" target="_blank">detailes</a>
+
+- Smart network preduction
+![Completely Offline Preview](documents/screenshorts/cellular_connectivity_4tier_dashboard.png)
 - Centralized DB Uplink
-![Completely Offline Preview](doc/screenshots/offline_mode.gif)
 
 
 ## Demo
@@ -66,27 +72,19 @@ Insert gif or link to demo
 ![Termux Demo](https://your-hosting-site.com)
 
 
-## Documentation
-
-[Documentation](https://linktodocumentation)
-
-
 ## 📁 Project Directory Structure
 
 ```text
 netguard-predictive-connectivity/
-├── README.md               # Project overview, features, and setup guide
+├── data/
+│   └── sample data
+├── README.md            # Project overview, features, and setup guide everything
 ├── documents/
 │   ├── technical_doc.md    # Full Technical Design Document
-│   └── screenshots/
-│       └── map_output.png  # Rendered 111m grid zone visualization
-├── data/
-│   └── netguard.db         # Local offline SQLite database instance
-└── scripts/
-    ├── init_db.py          # Sets up SQLite database tables and indexes
-    ├── data_collector.py   # Background service logging GPS and cell tower signals
-    ├── ram_guard.py        # Monitors system memory before running analytics
-    └── map_generator.py    # Processes 3-decimal geo-buckets and creates maps
+│   └── screenshots/        # required detailed
+├── resources               # Showcase detailes
+|── demo                    #Live notification and POC demo 
+└── src                     #included all required scripts
 ```
 ## Optimizations
 
