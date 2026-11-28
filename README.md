@@ -44,7 +44,7 @@ python collector.py
 ![Completely Offline Preview](doc/screenshots/offline_mode.gif)
 
 - Completely Offline and Optimized
-- click here for detailed framework compute and batter consumption detailes:
+- click here for detailed framework compute and battery consumption detailes:
 <a href="http://13.201.10.40:9002/" target="_blank">detailes</a>
 
 ![Completely Offline Preview](documents/screenshorts/NetGuard_Performance_Report_session_cleaned.png)
@@ -54,15 +54,15 @@ python collector.py
 <a href="http://13.201.10.40:9001/" target="_blank">detailes</a>
 
 ![Completely Offline Preview](documents/screenshorts/central_mapped_zones.png)
+
 - Background boot-loader deman
 ![Completely Offline Preview](documents/screenshorts/bootloaderengine.png)
 
+- Smart network preduction
 - click here for detailed framework compute and batter consumption detailes:
 <a href="http://13.201.10.40:9003/" target="_blank">detailes</a>
 
-- Smart network preduction
 ![Completely Offline Preview](documents/screenshorts/cellular_connectivity_4tier_dashboard.png)
-- Centralized DB Uplink
 
 
 ## Demo
@@ -75,6 +75,7 @@ Insert gif or link to demo
  
 <a href="http://13.201.10.40:9004/Technical_Design.pdf" target="_blank">Technical document</a>
 
+- See Data/predicted_sample_data.csv for sample predicted data. The full database instance is too large to share.
 
 ## 📁 Project Directory Structure
 
@@ -86,11 +87,12 @@ netguard-predictive-connectivity/
 ├── documents/
 │   ├── technical_doc.md    # Full Technical Design Document
 │   └── screenshots/        # required detailed
-├── resources               # Showcase detailes
 |── demo                    #Live notification and POC demo 
 └── src                     #included all required scripts
 ```
-## Optimizations
+## ToDo List
 
-What optimizations did you make in your code? E.g. refactors, performance improvements, accessibility
-
+- Centralised Android Application: Develop a unified Android mobile application to deliver seamless, consistent functionality across all users.
+- Public Network Connectivity Map: Publish an interactive, publicly accessible map featuring predictive network zones and connectivity scores to assist travellers.
+- Network Telemetry Deployment: Deploy 30 dedicated physical devices across the city to harvest real-time network telemetry and data.
+- Optimised AI Orchestration: Implement a tailored Qwen model architecture to orchestrate and deliver reliable, compute-aware notifications across varying device hardware.
