@@ -69,7 +69,7 @@ python collector.py
 
 walkthrough of the project
 
-[![Watch the Demo Video](https://www.youtube.com/watch?v=vlDChY7oLng)](https://www.youtube.com/watch?v=vlDChY7oLng)
+<a href="https://www.youtube.com/watch?v=vlDChY7oLng" target="_blank">click here</a>
 
 
 
