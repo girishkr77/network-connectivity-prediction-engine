@@ -67,8 +67,9 @@ python collector.py
 
 ## Demo
 
-<video src="demo/NetGuard_Workflow.mp4" width="100%" controls></video>
+walkthrough of the project
 
+![Termux Demo](<video src="https://www.youtube.com/watch?v=vlDChY7oLng" width="100%" controls></video>)
 
 ## Technical_design
  
