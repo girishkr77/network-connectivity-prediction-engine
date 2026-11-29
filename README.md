@@ -69,7 +69,7 @@ python collector.py
 
 Insert gif or link to demo
 
-![Termux Demo](https://your-hosting-site.com)
+![Termux Demo](<video src="demo/NetGuard_Workflow.mp4" width="100%" controls></video>)
 
 ## Technical_design
  
