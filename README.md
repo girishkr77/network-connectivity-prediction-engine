@@ -39,14 +39,21 @@ pip install -r requirements.txt
 python collector.py
 ```
 
-## Features
-- Early Warning Alerts please check both videos.
+<h2>Features</h2>
+<ul>
+  <li><strong>Early Warning Alerts:</strong> Real-time alerts triggered by your phone's GPS accuracy when heading toward a mapped red zone.</li>
+  <br>
+  <li><strong>Live Deadzone Prediction Context:</strong> 
+    <a href="https://youtu.be/S4PvDri5DJo" target="_blank">Watch Part 1: How the 45° Trajectory & 500m Validation Engine Works</a>
+  </li>
+  <br>
+  <li><strong>Live Deadzone Prediction and Notify:</strong> 
+    <a href="https://www.youtube.com/shorts/Nrnch6RZW8A" target="_blank">Watch Part 2: Live In-Car Testing & Real-Time Notification Demo</a>
+  </li>
+  <br>
+  <li><strong>Completely Offline and Optimized</strong></li>
+</ul>
 
-- live deadzone prediction context 
-<a href="https://youtu.be/S4PvDri5DJo" target="_blank">click here</a>
-
-- live deadzone prediction and notify 
-<a href="https://www.youtube.com/shorts/Nrnch6RZW8A" target="_blank">click here</a>
 
 - Completely Offline and Optimized
 - click here for detailed framework compute and battery consumption detailes:
