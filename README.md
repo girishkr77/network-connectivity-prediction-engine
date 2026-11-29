@@ -69,7 +69,8 @@ python collector.py
 
 walkthrough of the project
 
-![Termux Demo](<video src="https://www.youtube.com/watch?v=vlDChY7oLng" width="100%" controls></video>)
+[![Watch the Demo Video](https://youtube.com)](https://youtube.com)
+
 
 ## Technical_design
  
