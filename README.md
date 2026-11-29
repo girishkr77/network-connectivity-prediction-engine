@@ -51,7 +51,6 @@ python collector.py
     <a href="https://www.youtube.com/shorts/Nrnch6RZW8A" target="_blank">Watch Part 2: Live In-Car Testing & Real-Time Notification Demo</a>
   </li>
   <br>
-  <li><strong>Completely Offline and Optimized</strong></li>
 </ul>
 
 
