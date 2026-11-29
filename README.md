@@ -69,15 +69,8 @@ python collector.py
 
 walkthrough of the project
 
-## Demo
+[![Watch the Demo Video](https://unsplash.com)](https://w3schools.com)
 
-walkthrough of the project
-
-<div align="center">
-  <a href="https://www.youtube.com/watch?v=vlDChY7oLng">
-    <img src="https://youtube.com" alt="Watch the Demo Video" width="100%" style="border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
-  </a>
-</div>
 
 
 
