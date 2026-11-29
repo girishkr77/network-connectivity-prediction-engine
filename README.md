@@ -45,7 +45,7 @@ python collector.py
 - live deadzone prediction context 
 <a href="https://youtu.be/S4PvDri5DJo" target="_blank">click here</a>
 
--live deadzone prediction and notify 
+- live deadzone prediction and notify 
 <a href="https://www.youtube.com/shorts/Nrnch6RZW8A" target="_blank">click here</a>
 
 - Completely Offline and Optimized
