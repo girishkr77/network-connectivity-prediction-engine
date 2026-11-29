@@ -41,8 +41,12 @@ python collector.py
 
 ## Features
 - Early Warning Alerts please check both videos.
-<a href="https://youtu.be/S4PvDri5DJo" target="_blank">live deadzone prediction context</a>
-<a href="https://youtu.be/S4PvDri5DJo" target="_blank">live deadzone prediction and notify</a>
+
+- live deadzone prediction context 
+<a href="https://youtu.be/S4PvDri5DJo" target="_blank">click here</a>
+
+-live deadzone prediction and notify 
+<a href="https://www.youtube.com/shorts/Nrnch6RZW8A" target="_blank">click here</a>
 
 - Completely Offline and Optimized
 - click here for detailed framework compute and battery consumption detailes:
@@ -68,18 +72,14 @@ python collector.py
 
 ## Demo
 
-live dead zone preduction demo context
+- live dead zone preduction demo context
 <a href="https://youtu.be/S4PvDri5DJo" target="_blank">live demo part 1</a>
 
-live dead zone preduction demo of notification
-<a href="https://youtu.be/S4PvDri5DJo" target="_blank">live demo part 2</a>
+- live dead zone preduction demo of notification
+<a href="https://www.youtube.com/shorts/Nrnch6RZW8A" target="_blank">live demo part 2</a>
 
-walkthrough of the project
-
+- walkthrough of the project
 <a href="https://www.youtube.com/watch?v=vlDChY7oLng" target="_blank">click here</a>
-
-
-
 
 
 ## Technical_design
