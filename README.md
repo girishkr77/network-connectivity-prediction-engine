@@ -69,7 +69,7 @@ python collector.py
 
 walkthrough of the project
 
-[![Watch the Demo Video](https://unsplash.com)](https://w3schools.com)
+[![Watch the Demo Video](https://www.youtube.com/watch?v=vlDChY7oLng)](https://www.youtube.com/watch?v=vlDChY7oLng)
 
 
 
