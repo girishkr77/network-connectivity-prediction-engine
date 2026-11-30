@@ -56,15 +56,13 @@ python collector.py
 
 - Completely Offline and Optimized
 - click here for detailed framework compute and battery consumption detailes:
-<a href="http://13.201.10.40:9002/" target="_blank">detailes</a>
-
-- included the html in documents/screenshorts check it out
+<a href="http://web-traffic-balancer-230177058.ap-south-1.elb.amazonaws.com:81/" target="_blank">detailes</a>
 
 ![Completely Offline Preview](documents/screenshorts/NetGuard_Performance_Report_session_cleaned.png)
 
 - centralized zoned map with network score.
 - click here for detailed framework compute and batter consumption detailes:
-<a href="http://13.201.10.40:9001/" target="_blank">detailes</a>
+<a href="http://web-traffic-balancer-230177058.ap-south-1.elb.amazonaws.com:83/" target="_blank">detailes</a>
 
 ![Completely Offline Preview](documents/screenshorts/central_mapped_zones.png)
 
@@ -73,9 +71,7 @@ python collector.py
 
 - Smart network preduction
 - click here for detailed framework compute and batter consumption detailes:
-<a href="http://13.201.10.40:9003/" target="_blank">detailes</a>
-
-- included the html in documents/screenshorts check it out
+<a href="http://web-traffic-balancer-230177058.ap-south-1.elb.amazonaws.com:81/" target="_blank">detailes</a>
 
 ![Completely Offline Preview](documents/screenshorts/cellular_connectivity_4tier_dashboard.png)
 
@@ -94,7 +90,7 @@ python collector.py
 
 ## Technical_design
  
-<a href="http://13.201.10.40:9004/Technical_Design.pdf" target="_blank">Technical document</a>
+<a href="http://web-traffic-balancer-230177058.ap-south-1.elb.amazonaws.com:84/Technical_Design.pdf" target="_blank">Technical document</a>
 
 - See Data/predicted_sample_data.csv for sample predicted data. The full database instance is too large to share.
 
