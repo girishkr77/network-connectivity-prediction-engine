@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="en"><head><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null)return;
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetGuard Performance Log — Session-Average Overview (Real Units)</title>
+  <!-- Tailwind CSS for clean responsive styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter font for crisp technical report typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <!-- Chart.js & Annotation/DataLabels plugins -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    .chart-panel-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .legend-square {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+    }
+    .legend-triangle {
+      display: inline-block;
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 10px solid #7b4173;
+    }
+    /* Custom scrollbar for log table */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.-top-\[4px\]{top:-4px}.-top-\[6px\]{top:-6px}.bottom-5{bottom:1.25rem}.left-\[3px\]{left:3px}.right-5{right:1.25rem}.top-0{top:0px}.z-10{z-index:10}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-0\.5{height:0.125rem}.h-2{height:0.5rem}.h-3{height:0.75rem}.h-4{height:1rem}.h-\[200px\]{height:200px}.h-\[210px\]{height:210px}.h-\[235px\]{height:235px}.max-h-\[380px\]{max-height:380px}.min-h-screen{min-height:100vh}.w-2{width:0.5rem}.w-3{width:0.75rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-full{width:100%}.max-w-7xl{max-width:80rem}.border-collapse{border-collapse:collapse}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249 / var(--tw-divide-opacity, 1))}.self-start{align-self:flex-start}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.rounded{border-radius:0.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-sm{border-radius:0.125rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-l-4{border-left-width:4px}.border-t{border-top-width:1px}.border-t-2{border-top-width:2px}.border-dashed{border-style:dashed}.border-dotted{border-style:dotted}.border-\[\#2ca02c\]{--tw-border-opacity:1;border-color:rgb(44 160 44 / var(--tw-border-opacity, 1))}.border-\[\#4b8bbe\]{--tw-border-opacity:1;border-color:rgb(75 139 190 / var(--tw-border-opacity, 1))}.border-\[\#7b4173\]{--tw-border-opacity:1;border-color:rgb(123 65 115 / var(--tw-border-opacity, 1))}.border-\[\#8c3b2b\]{--tw-border-opacity:1;border-color:rgb(140 59 43 / var(--tw-border-opacity, 1))}.border-\[\#9a5b13\]{--tw-border-opacity:1;border-color:rgb(154 91 19 / var(--tw-border-opacity, 1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183 / var(--tw-border-opacity, 1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-l-amber-500{--tw-border-opacity:1;border-left-color:rgb(245 158 11 / var(--tw-border-opacity, 1))}.border-l-blue-600{--tw-border-opacity:1;border-left-color:rgb(37 99 235 / var(--tw-border-opacity, 1))}.border-l-orange-500{--tw-border-opacity:1;border-left-color:rgb(249 115 22 / var(--tw-border-opacity, 1))}.border-l-red-500{--tw-border-opacity:1;border-left-color:rgb(239 68 68 / var(--tw-border-opacity, 1))}.bg-\[\#1f77b4\]{--tw-bg-opacity:1;background-color:rgb(31 119 180 / var(--tw-bg-opacity, 1))}.bg-\[\#2ca02c\]{--tw-bg-opacity:1;background-color:rgb(44 160 44 / var(--tw-bg-opacity, 1))}.bg-\[\#d64527\]{--tw-bg-opacity:1;background-color:rgb(214 69 39 / var(--tw-bg-opacity, 1))}.bg-\[\#d98218\]{--tw-bg-opacity:1;background-color:rgb(217 130 24 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-50\/80{background-color:rgb(239 246 255 / 0.8)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}.bg-rose-500\/25{background-color:rgb(244 63 94 / 0.25)}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-50\/60{background-color:rgb(255 241 242 / 0.6)}.p-1{padding:0.25rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.pb-12{padding-bottom:3rem}.pb-2{padding-bottom:0.5rem}.pt-4{padding-top:1rem}.pt-5{padding-top:1.25rem}.text-left{text-align:left}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[11px\]{font-size:11px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.line-through{-webkit-text-decoration-line:line-through;text-decoration-line:line-through}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-amber-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(245 158 11 / var(--tw-ring-opacity, 1))}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}.active\:bg-blue-800:active{--tw-bg-opacity:1;background-color:rgb(30 64 175 / var(--tw-bg-opacity, 1))}.active\:bg-slate-300:active{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}@media (min-width: 640px){.sm\:h-\[220px\]{height:220px}.sm\:h-\[235px\]{height:235px}.sm\:h-\[260px\]{height:260px}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:gap-6{gap:1.5rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}}@media (min-width: 1024px){.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}</style></head>
+<body class="min-h-screen antialiased pb-12">
+
+  <!-- Toast Notification Banner (replaces alert) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-lg shadow-xl border border-slate-700 transition-all">
+    <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMessage">Export ready</span>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-5">
+
+    <!-- 1. Top Header & Controls Bar -->
+    <header class="bg-white border border-slate-300 rounded-xl p-4 sm:p-5 shadow-sm mb-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+              TELEMETRY REPORT
+            </span>
+            <span class="text-xs text-slate-500 font-medium">Nov 20 – Nov 27, 2026 • 63 Interval Logs</span>
+          </div>
+          <h1 id="reportMainTitle" class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight mt-1">
+            NetGuard Performance Log — Session-Average Overview (Real Units)
+          </h1>
+        </div>
+
+        <!-- Export Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnDownloadPng" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-lg shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            Download PNG Report
+          </button>
+          <button id="btnDownloadHtml" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 border border-slate-300 rounded-lg transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+            </svg>
+            Download HTML
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Controls Row -->
+      <div class="mt-4 pt-4 border-t border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- View Mode Segmented Control -->
+        <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200 self-start">
+          <button id="modeSessionBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-md bg-white text-slate-900 shadow-sm transition cursor-pointer">
+            Session Averages (9 Sessions)
+          </button>
+          <button id="modeTimelineBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
+            All 63 Interval Logs (Timeline)
+          </button>
+        </div>
+
+        <!-- Toggles: Glitch Filter & Drain Overlay -->
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="toggleGlitchFilter" type="checkbox" checked="" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+            <span class="text-xs sm:text-sm font-medium text-slate-700">
+              Filter Sensor Glitches <span class="text-slate-400 font-normal">(100% / 0.0°C)</span>
+            </span>
+          </label>
+
+          <label id="drainOverlayLabel" class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="toggleDrainOverlay" type="checkbox" checked="" class="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer">
+            <span class="text-xs sm:text-sm font-medium text-slate-700">
+              Show Drain Rate Overlay <span class="text-slate-400 font-normal">(%/hr)</span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Summary KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+      <!-- KPI 1: Battery Drain Concentration -->
+      <div class="bg-white border border-slate-300 rounded-xl p-3.5 shadow-sm border-l-4 border-l-amber-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Active Battery Used</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">9.01 hrs</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span class="text-2xl font-bold text-slate-900">42%</span>
+          <span class="text-xs font-medium text-slate-600">Avg Drain: <strong class="text-amber-700">4.66%/hr</strong></span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1">Peak drain: S5 (8.99%/hr) • Min: S6 (2.66%/hr)</p>
+      </div>
+
+      <!-- KPI 2: Session Battery Level -->
+      <div class="bg-white border border-slate-300 rounded-xl p-3.5 shadow-sm border-l-4 border-l-orange-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Session Battery Level</span>
+          <span id="kpiBatBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Cleaned</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiBatAvg" class="text-2xl font-bold text-slate-900">Avg 44.8%</span>
+          <span id="kpiBatRange" class="text-xs font-medium text-slate-600">(Range: 16% – 71%)</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1">3 sensor glitch rows (100%) filtered out</p>
+      </div>
+
+      <!-- KPI 3: Battery Temperature -->
+      <div class="bg-white border border-slate-300 rounded-xl p-3.5 shadow-sm border-l-4 border-l-red-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Battery Temperature</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">25°C – 38°C</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiTempAvg" class="text-2xl font-bold text-slate-900">Avg 31.9°C</span>
+          <span class="text-xs font-medium text-slate-600">(Max: 37.1°C)</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1">Strong drain correlation (<span class="font-semibold text-slate-700">r = 0.84</span>)</p>
+      </div>
+
+      <!-- KPI 4: Tracked RAM Usage -->
+      <div class="bg-white border border-slate-300 rounded-xl p-3.5 shadow-sm border-l-4 border-l-blue-600">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tracked RAM Usage</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">No Leak</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span class="text-2xl font-bold text-slate-900">Avg 69.3 MB</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1">App: <strong class="text-slate-700">46.9 MB</strong> | Service: <strong class="text-slate-700">11.8 MB</strong> steady</p>
+      </div>
+    </section>
+
+    <!-- 3. Three Stacked Charts Wrapper -->
+    <main id="chartsReportArea" class="space-y-3.5">
+
+      <!-- PANEL 1: RAM Usage (MB) -->
+      <section class="chart-panel-card p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-700">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-4 h-0.5 bg-[#1f77b4] inline-block relative"><span class="legend-dot bg-[#1f77b4] absolute -top-[4px] left-[3px]"></span></span>
+              Total Tracked RAM (MB)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-4 border-t-2 border-dashed border-[#2ca02c] inline-block relative"><span class="legend-square bg-[#2ca02c] absolute -top-[6px] left-[3px]"></span></span>
+              App / NetGuard RAM (MB)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-4 border-t-2 border-dotted border-[#7b4173] inline-block relative"><span class="legend-triangle absolute -top-[6px] left-[3px]"></span></span>
+              Service RAM (MB)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-slate-500">
+              <span class="w-5 border-t-2 border-dotted border-[#4b8bbe] inline-block"></span>
+              Overall Avg Total RAM (69.3 MB)
+            </span>
+          </div>
+          <span class="text-[11px] text-slate-400">Click any point to inspect session logs</span>
+        </div>
+        <div class="relative w-full h-[210px] sm:h-[235px]">
+          <canvas id="ramChart" width="924" height="630" style="display: block; box-sizing: border-box; height: 210px; width: 308px;"></canvas>
+        </div>
+      </section>
+
+      <!-- PANEL 2: Battery Temp (°C) -->
+      <section class="chart-panel-card p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-700">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-4 h-3 rounded-sm bg-emerald-500/15 border border-emerald-300 inline-block"></span>
+              Healthy Temp Zone (25°C – 38°C)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-4 h-0.5 bg-[#d64527] inline-block relative"><span class="legend-dot bg-[#d64527] absolute -top-[4px] left-[3px]"></span></span>
+              <span id="tempLegendLabel">Session Avg Temp (°C)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-slate-500">
+              <span class="w-5 border-t-2 border-dotted border-[#8c3b2b] inline-block"></span>
+              <span id="tempAvgLegendText">Overall Avg Temp (31.9°C — Normal)</span>
+            </span>
+          </div>
+        </div>
+        <div class="relative w-full h-[200px] sm:h-[220px]">
+          <canvas id="tempChart" width="924" height="600" style="display: block; box-sizing: border-box; height: 200px; width: 308px;"></canvas>
+        </div>
+      </section>
+
+      <!-- PANEL 3: Battery Level (%) & Drain Concentration -->
+      <section class="chart-panel-card p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-700">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-4 h-0.5 bg-[#d98218] inline-block relative"><span class="legend-dot bg-[#d98218] absolute -top-[4px] left-[3px]"></span></span>
+              <span id="batLegendLabel">Session Avg Battery (%)</span>
+            </span>
+            <span id="drainLegendItem" class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-rose-500/25 border border-rose-500 inline-block"></span>
+              Session Drain Rate (%/hr)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-slate-500">
+              <span class="w-5 border-t-2 border-dotted border-[#9a5b13] inline-block"></span>
+              <span id="batAvgLegendText">Overall Avg Battery (44.8%)</span>
+            </span>
+          </div>
+        </div>
+        <div class="relative w-full h-[235px] sm:h-[260px]">
+          <canvas id="batteryChart" width="924" height="705" style="display: block; box-sizing: border-box; height: 235px; width: 308px;"></canvas>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 4. Interactive Session Drill-Down & Filterable Log Table -->
+    <section class="mt-5 bg-white border border-slate-300 rounded-xl shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+            <span>Timestamped Telemetry Inspector</span>
+            <span id="tableCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">63 logs</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Select a session button below or click any point on the charts to filter rows.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="sessionFilterSelect" class="text-xs sm:text-sm font-medium bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="ALL">All Sessions (S1 – S9)</option>
+            <option value="1">Session 1 — Nov 20 (12:22–12:32) • Used 1%</option>
+            <option value="2">Session 2 — Nov 20 (13:37) • Single Log</option>
+            <option value="3">Session 3 — Nov 22 (16:15) • Single Log</option>
+            <option value="4">Session 4 — Nov 23 (13:58–14:08) • Used 0%</option>
+            <option value="5">Session 5 — Nov 25 (19:47–21:27) • Used 15% (8.99%/hr)</option>
+            <option value="6">Session 6 — Nov 26 (07:05–08:35) • Used 4% (2.66%/hr)</option>
+            <option value="7">Session 7 — Nov 26 (12:21–13:41) • Used 8% (5.99%/hr)</option>
+            <option value="8">Session 8 — Nov 27 (06:30–09:31) • Used 9% (3.00%/hr)</option>
+            <option value="9">Session 9 — Nov 27 (13:13–14:23) • Used 5% (4.28%/hr)</option>
+          </select>
+          <button id="btnResetFilter" type="button" class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition cursor-pointer">
+            Show All
+          </button>
+        </div>
+      </div>
+
+      <!-- Session Summary Banner when a specific session is selected -->
+      <div id="selectedSessionBanner" class="hidden px-4 py-3 bg-blue-50/80 border-b border-blue-200 text-xs sm:text-sm text-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div id="selectedSessionDetails" class="font-medium"></div>
+        <span id="selectedSessionDrainPill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300"></span>
+      </div>
+
+      <!-- Responsive Table -->
+      <div class="overflow-x-auto max-h-[380px]">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-100 text-slate-600 font-semibold sticky top-0 z-10 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3.5">Session</th>
+              <th class="py-2.5 px-3.5">Timestamp</th>
+              <th class="py-2.5 px-3.5">Battery (%)</th>
+              <th class="py-2.5 px-3.5">Step Δ</th>
+              <th class="py-2.5 px-3.5">Temp (°C)</th>
+              <th class="py-2.5 px-3.5">Total RAM</th>
+              <th class="py-2.5 px-3.5">App RAM</th>
+              <th class="py-2.5 px-3.5">Service RAM</th>
+              <th class="py-2.5 px-3.5">Status</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody" class="divide-y divide-slate-100 text-slate-700">
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S1</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-20 12:22:40</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">28%</td>
+            <td class="py-2 px-3.5 text-slate-400">—</td>
+            <td class="py-2 px-3.5 ">33.3°C</td>
+            <td class="py-2 px-3.5 font-medium">—</td>
+            <td class="py-2 px-3.5">—</td>
+            <td class="py-2 px-3.5">—</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600">Legacy RAM</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S1</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-20 12:32:40</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">27%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">34.0°C</td>
+            <td class="py-2 px-3.5 font-medium">—</td>
+            <td class="py-2 px-3.5">—</td>
+            <td class="py-2 px-3.5">—</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600">Legacy RAM</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S2</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-20 13:37:22</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">16%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-11%</td>
+            <td class="py-2 px-3.5 ">34.7°C</td>
+            <td class="py-2 px-3.5 font-medium">13.44 MB</td>
+            <td class="py-2 px-3.5">0.00 MB</td>
+            <td class="py-2 px-3.5">0.00 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S3</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-22 16:15:06</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">19%</td>
+            <td class="py-2 px-3.5 text-emerald-600 font-semibold">+3%</td>
+            <td class="py-2 px-3.5 ">31.2°C</td>
+            <td class="py-2 px-3.5 font-medium">79.03 MB</td>
+            <td class="py-2 px-3.5">65.56 MB</td>
+            <td class="py-2 px-3.5">0.00 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S4</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-23 13:58:52</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">17%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">35.7°C</td>
+            <td class="py-2 px-3.5 font-medium">69.70 MB</td>
+            <td class="py-2 px-3.5">41.72 MB</td>
+            <td class="py-2 px-3.5">14.54 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="bg-rose-50/60 text-slate-400">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S4</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-23 14:08:52</td>
+            <td class="py-2 px-3.5 font-semibold line-through text-rose-500">100%</td>
+            <td class="py-2 px-3.5 text-slate-400">—</td>
+            <td class="py-2 px-3.5 line-through text-rose-500">0.0°C</td>
+            <td class="py-2 px-3.5 font-medium">103.20 MB</td>
+            <td class="py-2 px-3.5">75.22 MB</td>
+            <td class="py-2 px-3.5">14.55 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-200">Sensor Glitch</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 19:47:39</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">71%</td>
+            <td class="py-2 px-3.5 text-emerald-600 font-semibold">+54%</td>
+            <td class="py-2 px-3.5 ">31.0°C</td>
+            <td class="py-2 px-3.5 font-medium">72.34 MB</td>
+            <td class="py-2 px-3.5">44.32 MB</td>
+            <td class="py-2 px-3.5">14.66 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 19:57:39</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">70%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">30.8°C</td>
+            <td class="py-2 px-3.5 font-medium">107.53 MB</td>
+            <td class="py-2 px-3.5">79.41 MB</td>
+            <td class="py-2 px-3.5">14.75 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 20:07:40</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">68%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">34.3°C</td>
+            <td class="py-2 px-3.5 font-medium">107.55 MB</td>
+            <td class="py-2 px-3.5">79.43 MB</td>
+            <td class="py-2 px-3.5">14.75 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 20:17:40</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">67%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">35.5°C</td>
+            <td class="py-2 px-3.5 font-medium">107.57 MB</td>
+            <td class="py-2 px-3.5">79.44 MB</td>
+            <td class="py-2 px-3.5">14.76 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 20:27:42</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">65%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">34.9°C</td>
+            <td class="py-2 px-3.5 font-medium">107.64 MB</td>
+            <td class="py-2 px-3.5">79.50 MB</td>
+            <td class="py-2 px-3.5">14.77 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 20:37:42</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">63%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">35.5°C</td>
+            <td class="py-2 px-3.5 font-medium">89.85 MB</td>
+            <td class="py-2 px-3.5">64.66 MB</td>
+            <td class="py-2 px-3.5">13.74 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 20:47:42</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">62%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">37.1°C</td>
+            <td class="py-2 px-3.5 font-medium">41.96 MB</td>
+            <td class="py-2 px-3.5">21.70 MB</td>
+            <td class="py-2 px-3.5">11.17 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 20:57:43</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">60%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">35.7°C</td>
+            <td class="py-2 px-3.5 font-medium">42.03 MB</td>
+            <td class="py-2 px-3.5">21.75 MB</td>
+            <td class="py-2 px-3.5">11.18 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 21:07:44</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">59%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">35.4°C</td>
+            <td class="py-2 px-3.5 font-medium">37.95 MB</td>
+            <td class="py-2 px-3.5">18.50 MB</td>
+            <td class="py-2 px-3.5">10.36 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 21:17:44</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">57%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">35.0°C</td>
+            <td class="py-2 px-3.5 font-medium">54.07 MB</td>
+            <td class="py-2 px-3.5">34.73 MB</td>
+            <td class="py-2 px-3.5">10.30 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S5</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-25 21:27:45</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">56%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">32.0°C</td>
+            <td class="py-2 px-3.5 font-medium">53.82 MB</td>
+            <td class="py-2 px-3.5">34.58 MB</td>
+            <td class="py-2 px-3.5">10.25 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 07:05:35</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">47%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-9%</td>
+            <td class="py-2 px-3.5 ">28.8°C</td>
+            <td class="py-2 px-3.5 font-medium">75.88 MB</td>
+            <td class="py-2 px-3.5">47.49 MB</td>
+            <td class="py-2 px-3.5">14.89 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 07:15:36</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">47%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">29.0°C</td>
+            <td class="py-2 px-3.5 font-medium">108.02 MB</td>
+            <td class="py-2 px-3.5">79.75 MB</td>
+            <td class="py-2 px-3.5">14.88 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 07:25:36</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">46%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">28.9°C</td>
+            <td class="py-2 px-3.5 font-medium">108.07 MB</td>
+            <td class="py-2 px-3.5">79.78 MB</td>
+            <td class="py-2 px-3.5">14.89 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 07:35:36</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">46%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">28.9°C</td>
+            <td class="py-2 px-3.5 font-medium">108.07 MB</td>
+            <td class="py-2 px-3.5">79.79 MB</td>
+            <td class="py-2 px-3.5">14.88 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 07:45:37</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">44%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">30.3°C</td>
+            <td class="py-2 px-3.5 font-medium">42.86 MB</td>
+            <td class="py-2 px-3.5">22.87 MB</td>
+            <td class="py-2 px-3.5">10.66 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 07:55:37</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">44%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">30.3°C</td>
+            <td class="py-2 px-3.5 font-medium">42.93 MB</td>
+            <td class="py-2 px-3.5">22.94 MB</td>
+            <td class="py-2 px-3.5">10.65 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 08:05:38</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">44%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">29.1°C</td>
+            <td class="py-2 px-3.5 font-medium">57.40 MB</td>
+            <td class="py-2 px-3.5">37.41 MB</td>
+            <td class="py-2 px-3.5">10.65 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 08:15:38</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">43%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">28.8°C</td>
+            <td class="py-2 px-3.5 font-medium">57.45 MB</td>
+            <td class="py-2 px-3.5">37.45 MB</td>
+            <td class="py-2 px-3.5">10.65 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 08:25:39</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">43%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">28.8°C</td>
+            <td class="py-2 px-3.5 font-medium">57.33 MB</td>
+            <td class="py-2 px-3.5">37.33 MB</td>
+            <td class="py-2 px-3.5">10.65 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="bg-rose-50/60 text-slate-400">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S6</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 08:35:39</td>
+            <td class="py-2 px-3.5 font-semibold line-through text-rose-500">100%</td>
+            <td class="py-2 px-3.5 text-slate-400">—</td>
+            <td class="py-2 px-3.5 line-through text-rose-500">0.0°C</td>
+            <td class="py-2 px-3.5 font-medium">57.39 MB</td>
+            <td class="py-2 px-3.5">37.38 MB</td>
+            <td class="py-2 px-3.5">10.65 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-200">Sensor Glitch</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 12:21:17</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">34%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-9%</td>
+            <td class="py-2 px-3.5 ">26.0°C</td>
+            <td class="py-2 px-3.5 font-medium">75.30 MB</td>
+            <td class="py-2 px-3.5">47.07 MB</td>
+            <td class="py-2 px-3.5">14.80 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 12:31:18</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">33%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">28.0°C</td>
+            <td class="py-2 px-3.5 font-medium">107.79 MB</td>
+            <td class="py-2 px-3.5">79.53 MB</td>
+            <td class="py-2 px-3.5">14.86 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 12:41:18</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">32%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">31.5°C</td>
+            <td class="py-2 px-3.5 font-medium">72.03 MB</td>
+            <td class="py-2 px-3.5">49.12 MB</td>
+            <td class="py-2 px-3.5">12.05 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 12:51:18</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">30%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">33.4°C</td>
+            <td class="py-2 px-3.5 font-medium">30.77 MB</td>
+            <td class="py-2 px-3.5">13.90 MB</td>
+            <td class="py-2 px-3.5">9.98 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 13:01:20</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">30%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">33.4°C</td>
+            <td class="py-2 px-3.5 font-medium">48.88 MB</td>
+            <td class="py-2 px-3.5">31.93 MB</td>
+            <td class="py-2 px-3.5">9.99 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 13:11:20</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">29%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">33.0°C</td>
+            <td class="py-2 px-3.5 font-medium">48.96 MB</td>
+            <td class="py-2 px-3.5">31.97 MB</td>
+            <td class="py-2 px-3.5">10.00 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 13:21:20</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">29%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">33.0°C</td>
+            <td class="py-2 px-3.5 font-medium">49.00 MB</td>
+            <td class="py-2 px-3.5">32.01 MB</td>
+            <td class="py-2 px-3.5">10.00 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 13:31:22</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">28%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">35.5°C</td>
+            <td class="py-2 px-3.5 font-medium">49.10 MB</td>
+            <td class="py-2 px-3.5">32.08 MB</td>
+            <td class="py-2 px-3.5">10.00 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S7</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-26 13:41:22</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">26%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">36.8°C</td>
+            <td class="py-2 px-3.5 font-medium">30.38 MB</td>
+            <td class="py-2 px-3.5">14.92 MB</td>
+            <td class="py-2 px-3.5">8.67 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 06:30:50</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">54%</td>
+            <td class="py-2 px-3.5 text-emerald-600 font-semibold">+28%</td>
+            <td class="py-2 px-3.5 ">34.4°C</td>
+            <td class="py-2 px-3.5 font-medium">80.17 MB</td>
+            <td class="py-2 px-3.5">52.33 MB</td>
+            <td class="py-2 px-3.5">14.54 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 06:40:50</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">54%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">31.9°C</td>
+            <td class="py-2 px-3.5 font-medium">107.31 MB</td>
+            <td class="py-2 px-3.5">79.34 MB</td>
+            <td class="py-2 px-3.5">14.66 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 06:50:52</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">53%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">31.1°C</td>
+            <td class="py-2 px-3.5 font-medium">107.36 MB</td>
+            <td class="py-2 px-3.5">79.39 MB</td>
+            <td class="py-2 px-3.5">14.66 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 07:00:52</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">53%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">29.9°C</td>
+            <td class="py-2 px-3.5 font-medium">108.61 MB</td>
+            <td class="py-2 px-3.5">80.63 MB</td>
+            <td class="py-2 px-3.5">14.67 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 07:10:53</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">53%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">29.9°C</td>
+            <td class="py-2 px-3.5 font-medium">108.68 MB</td>
+            <td class="py-2 px-3.5">80.69 MB</td>
+            <td class="py-2 px-3.5">14.68 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 07:20:53</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">52%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">29.7°C</td>
+            <td class="py-2 px-3.5 font-medium">108.70 MB</td>
+            <td class="py-2 px-3.5">80.70 MB</td>
+            <td class="py-2 px-3.5">14.68 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 07:30:54</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">52%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">29.7°C</td>
+            <td class="py-2 px-3.5 font-medium">108.72 MB</td>
+            <td class="py-2 px-3.5">80.73 MB</td>
+            <td class="py-2 px-3.5">14.67 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="bg-rose-50/60 text-slate-400">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 07:40:54</td>
+            <td class="py-2 px-3.5 font-semibold line-through text-rose-500">100%</td>
+            <td class="py-2 px-3.5 text-slate-400">—</td>
+            <td class="py-2 px-3.5 line-through text-rose-500">0.0°C</td>
+            <td class="py-2 px-3.5 font-medium">108.80 MB</td>
+            <td class="py-2 px-3.5">80.80 MB</td>
+            <td class="py-2 px-3.5">14.68 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-200">Sensor Glitch</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 07:50:59</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">51%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">30.3°C</td>
+            <td class="py-2 px-3.5 font-medium">69.89 MB</td>
+            <td class="py-2 px-3.5">48.55 MB</td>
+            <td class="py-2 px-3.5">11.29 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 08:01:00</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">50%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">29.8°C</td>
+            <td class="py-2 px-3.5 font-medium">65.70 MB</td>
+            <td class="py-2 px-3.5">45.17 MB</td>
+            <td class="py-2 px-3.5">10.87 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 08:11:00</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">50%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">28.6°C</td>
+            <td class="py-2 px-3.5 font-medium">65.72 MB</td>
+            <td class="py-2 px-3.5">45.18 MB</td>
+            <td class="py-2 px-3.5">10.88 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 08:21:01</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">50%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">29.8°C</td>
+            <td class="py-2 px-3.5 font-medium">54.40 MB</td>
+            <td class="py-2 px-3.5">34.65 MB</td>
+            <td class="py-2 px-3.5">10.54 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 08:31:01</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">48%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-2%</td>
+            <td class="py-2 px-3.5 ">31.3°C</td>
+            <td class="py-2 px-3.5 font-medium">44.41 MB</td>
+            <td class="py-2 px-3.5">28.05 MB</td>
+            <td class="py-2 px-3.5">9.45 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 08:41:02</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">48%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">31.3°C</td>
+            <td class="py-2 px-3.5 font-medium">44.58 MB</td>
+            <td class="py-2 px-3.5">28.09 MB</td>
+            <td class="py-2 px-3.5">9.49 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 08:51:02</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">47%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">30.1°C</td>
+            <td class="py-2 px-3.5 font-medium">44.64 MB</td>
+            <td class="py-2 px-3.5">28.15 MB</td>
+            <td class="py-2 px-3.5">9.49 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 09:01:03</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">46%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">29.4°C</td>
+            <td class="py-2 px-3.5 font-medium">44.56 MB</td>
+            <td class="py-2 px-3.5">28.11 MB</td>
+            <td class="py-2 px-3.5">9.47 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 09:11:03</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">46%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">29.4°C</td>
+            <td class="py-2 px-3.5 font-medium">44.71 MB</td>
+            <td class="py-2 px-3.5">28.25 MB</td>
+            <td class="py-2 px-3.5">9.48 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 09:21:03</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">45%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">30.2°C</td>
+            <td class="py-2 px-3.5 font-medium">44.74 MB</td>
+            <td class="py-2 px-3.5">28.27 MB</td>
+            <td class="py-2 px-3.5">9.48 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S8</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 09:31:04</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">45%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">30.7°C</td>
+            <td class="py-2 px-3.5 font-medium">36.18 MB</td>
+            <td class="py-2 px-3.5">19.85 MB</td>
+            <td class="py-2 px-3.5">9.48 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S9</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 13:13:30</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">41%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-4%</td>
+            <td class="py-2 px-3.5 ">26.5°C</td>
+            <td class="py-2 px-3.5 font-medium">86.28 MB</td>
+            <td class="py-2 px-3.5">57.93 MB</td>
+            <td class="py-2 px-3.5">14.78 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S9</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 13:23:31</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">40%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">31.3°C</td>
+            <td class="py-2 px-3.5 font-medium">109.40 MB</td>
+            <td class="py-2 px-3.5">80.98 MB</td>
+            <td class="py-2 px-3.5">14.86 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S9</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 13:33:31</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">40%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">33.3°C</td>
+            <td class="py-2 px-3.5 font-medium">109.04 MB</td>
+            <td class="py-2 px-3.5">80.84 MB</td>
+            <td class="py-2 px-3.5">14.77 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S9</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 13:43:32</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">39%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">33.1°C</td>
+            <td class="py-2 px-3.5 font-medium">39.06 MB</td>
+            <td class="py-2 px-3.5">18.71 MB</td>
+            <td class="py-2 px-3.5">10.92 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S9</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 13:53:32</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">38%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">34.5°C</td>
+            <td class="py-2 px-3.5 font-medium">38.54 MB</td>
+            <td class="py-2 px-3.5">18.38 MB</td>
+            <td class="py-2 px-3.5">10.86 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S9</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 14:03:33</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">37%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">35.7°C</td>
+            <td class="py-2 px-3.5 font-medium">38.65 MB</td>
+            <td class="py-2 px-3.5">18.48 MB</td>
+            <td class="py-2 px-3.5">10.86 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S9</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 14:13:34</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">37%</td>
+            <td class="py-2 px-3.5 text-slate-400">0%</td>
+            <td class="py-2 px-3.5 ">35.7°C</td>
+            <td class="py-2 px-3.5 font-medium">38.73 MB</td>
+            <td class="py-2 px-3.5">18.54 MB</td>
+            <td class="py-2 px-3.5">10.87 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S9</td>
+            <td class="py-2 px-3.5 font-mono text-xs">2026-11-27 14:23:34</td>
+            <td class="py-2 px-3.5 font-semibold text-amber-700">36%</td>
+            <td class="py-2 px-3.5 text-rose-600 font-semibold">-1%</td>
+            <td class="py-2 px-3.5 ">36.2°C</td>
+            <td class="py-2 px-3.5 font-medium">53.06 MB</td>
+            <td class="py-2 px-3.5">32.86 MB</td>
+            <td class="py-2 px-3.5">10.88 MB</td>
+            <td class="py-2 px-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span></td>
+          </tr>
+        </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED 63-ROW TELEMETRY DATASET
+    // =========================================================================
+    const RAW_LOGS = [
+      {"timestamp":"2026-11-20 12:22:40","battery_pct":28.0,"temp_raw":3.33,"temp_c":33.3,"app_ram_mb":null,"svc_ram_mb":null,"total_ram_mb":null},
+      {"timestamp":"2026-11-20 12:32:40","battery_pct":27.0,"temp_raw":3.4,"temp_c":34.0,"app_ram_mb":null,"svc_ram_mb":null,"total_ram_mb":null},
+      {"timestamp":"2026-11-20 13:37:22","battery_pct":16.0,"temp_raw":3.47,"temp_c":34.7,"app_ram_mb":0.0,"svc_ram_mb":0.0,"total_ram_mb":13.44},
+      {"timestamp":"2026-11-22 16:15:06","battery_pct":19.0,"temp_raw":3.12,"temp_c":31.2,"app_ram_mb":65.56,"svc_ram_mb":0.0,"total_ram_mb":79.03},
+      {"timestamp":"2026-11-23 13:58:52","battery_pct":17.0,"temp_raw":3.57,"temp_c":35.7,"app_ram_mb":41.72,"svc_ram_mb":14.54,"total_ram_mb":69.7},
+      {"timestamp":"2026-11-23 14:08:52","battery_pct":100.0,"temp_raw":0.0,"temp_c":0.0,"app_ram_mb":75.22,"svc_ram_mb":14.55,"total_ram_mb":103.2},
+      {"timestamp":"2026-11-25 19:47:39","battery_pct":71.0,"temp_raw":3.1,"temp_c":31.0,"app_ram_mb":44.32,"svc_ram_mb":14.66,"total_ram_mb":72.34},
+      {"timestamp":"2026-11-25 19:57:39","battery_pct":70.0,"temp_raw":3.08,"temp_c":30.8,"app_ram_mb":79.41,"svc_ram_mb":14.75,"total_ram_mb":107.53},
+      {"timestamp":"2026-11-25 20:07:40","battery_pct":68.0,"temp_raw":3.43,"temp_c":34.3,"app_ram_mb":79.43,"svc_ram_mb":14.75,"total_ram_mb":107.55},
+      {"timestamp":"2026-11-25 20:17:40","battery_pct":67.0,"temp_raw":3.55,"temp_c":35.5,"app_ram_mb":79.44,"svc_ram_mb":14.76,"total_ram_mb":107.57},
+      {"timestamp":"2026-11-25 20:27:42","battery_pct":65.0,"temp_raw":3.49,"temp_c":34.9,"app_ram_mb":79.5,"svc_ram_mb":14.77,"total_ram_mb":107.64},
+      {"timestamp":"2026-11-25 20:37:42","battery_pct":63.0,"temp_raw":3.55,"temp_c":35.5,"app_ram_mb":64.66,"svc_ram_mb":13.74,"total_ram_mb":89.85},
+      {"timestamp":"2026-11-25 20:47:42","battery_pct":62.0,"temp_raw":3.71,"temp_c":37.1,"app_ram_mb":21.7,"svc_ram_mb":11.17,"total_ram_mb":41.96},
+      {"timestamp":"2026-11-25 20:57:43","battery_pct":60.0,"temp_raw":3.57,"temp_c":35.7,"app_ram_mb":21.75,"svc_ram_mb":11.18,"total_ram_mb":42.03},
+      {"timestamp":"2026-11-25 21:07:44","battery_pct":59.0,"temp_raw":3.54,"temp_c":35.4,"app_ram_mb":18.5,"svc_ram_mb":10.36,"total_ram_mb":37.95},
+      {"timestamp":"2026-11-25 21:17:44","battery_pct":57.0,"temp_raw":3.5,"temp_c":35.0,"app_ram_mb":34.73,"svc_ram_mb":10.3,"total_ram_mb":54.07},
+      {"timestamp":"2026-11-25 21:27:45","battery_pct":56.0,"temp_raw":3.2,"temp_c":32.0,"app_ram_mb":34.58,"svc_ram_mb":10.25,"total_ram_mb":53.82},
+      {"timestamp":"2026-11-26 07:05:35","battery_pct":47.0,"temp_raw":2.88,"temp_c":28.8,"app_ram_mb":47.49,"svc_ram_mb":14.89,"total_ram_mb":75.88},
+      {"timestamp":"2026-11-26 07:15:36","battery_pct":47.0,"temp_raw":2.9,"temp_c":29.0,"app_ram_mb":79.75,"svc_ram_mb":14.88,"total_ram_mb":108.02},
+      {"timestamp":"2026-11-26 07:25:36","battery_pct":46.0,"temp_raw":2.89,"temp_c":28.9,"app_ram_mb":79.78,"svc_ram_mb":14.89,"total_ram_mb":108.07},
+      {"timestamp":"2026-11-26 07:35:36","battery_pct":46.0,"temp_raw":2.89,"temp_c":28.9,"app_ram_mb":79.79,"svc_ram_mb":14.88,"total_ram_mb":108.07},
+      {"timestamp":"2026-11-26 07:45:37","battery_pct":44.0,"temp_raw":3.03,"temp_c":30.3,"app_ram_mb":22.87,"svc_ram_mb":10.66,"total_ram_mb":42.86},
+      {"timestamp":"2026-11-26 07:55:37","battery_pct":44.0,"temp_raw":3.03,"temp_c":30.3,"app_ram_mb":22.94,"svc_ram_mb":10.65,"total_ram_mb":42.93},
+      {"timestamp":"2026-11-26 08:05:38","battery_pct":44.0,"temp_raw":2.91,"temp_c":29.1,"app_ram_mb":37.41,"svc_ram_mb":10.65,"total_ram_mb":57.4},
+      {"timestamp":"2026-11-26 08:15:38","battery_pct":43.0,"temp_raw":2.88,"temp_c":28.8,"app_ram_mb":37.45,"svc_ram_mb":10.65,"total_ram_mb":57.45},
+      {"timestamp":"2026-11-26 08:25:39","battery_pct":43.0,"temp_raw":2.88,"temp_c":28.8,"app_ram_mb":37.33,"svc_ram_mb":10.65,"total_ram_mb":57.33},
+      {"timestamp":"2026-11-26 08:35:39","battery_pct":100.0,"temp_raw":0.0,"temp_c":0.0,"app_ram_mb":37.38,"svc_ram_mb":10.65,"total_ram_mb":57.39},
+      {"timestamp":"2026-11-26 12:21:17","battery_pct":34.0,"temp_raw":2.6,"temp_c":26.0,"app_ram_mb":47.07,"svc_ram_mb":14.8,"total_ram_mb":75.3},
+      {"timestamp":"2026-11-26 12:31:18","battery_pct":33.0,"temp_raw":2.8,"temp_c":28.0,"app_ram_mb":79.53,"svc_ram_mb":14.86,"total_ram_mb":107.79},
+      {"timestamp":"2026-11-26 12:41:18","battery_pct":32.0,"temp_raw":3.15,"temp_c":31.5,"app_ram_mb":49.12,"svc_ram_mb":12.05,"total_ram_mb":72.03},
+      {"timestamp":"2026-11-26 12:51:18","battery_pct":30.0,"temp_raw":3.34,"temp_c":33.4,"app_ram_mb":13.9,"svc_ram_mb":9.98,"total_ram_mb":30.77},
+      {"timestamp":"2026-11-26 13:01:20","battery_pct":30.0,"temp_raw":3.34,"temp_c":33.4,"app_ram_mb":31.93,"svc_ram_mb":9.99,"total_ram_mb":48.88},
+      {"timestamp":"2026-11-26 13:11:20","battery_pct":29.0,"temp_raw":3.3,"temp_c":33.0,"app_ram_mb":31.97,"svc_ram_mb":10.0,"total_ram_mb":48.96},
+      {"timestamp":"2026-11-26 13:21:20","battery_pct":29.0,"temp_raw":3.3,"temp_c":33.0,"app_ram_mb":32.01,"svc_ram_mb":10.0,"total_ram_mb":49.0},
+      {"timestamp":"2026-11-26 13:31:22","battery_pct":28.0,"temp_raw":3.55,"temp_c":35.5,"app_ram_mb":32.08,"svc_ram_mb":10.0,"total_ram_mb":49.1},
+      {"timestamp":"2026-11-26 13:41:22","battery_pct":26.0,"temp_raw":3.68,"temp_c":36.8,"app_ram_mb":14.92,"svc_ram_mb":8.67,"total_ram_mb":30.38},
+      {"timestamp":"2026-11-27 06:30:50","battery_pct":54.0,"temp_raw":3.44,"temp_c":34.4,"app_ram_mb":52.33,"svc_ram_mb":14.54,"total_ram_mb":80.17},
+      {"timestamp":"2026-11-27 06:40:50","battery_pct":54.0,"temp_raw":3.19,"temp_c":31.9,"app_ram_mb":79.34,"svc_ram_mb":14.66,"total_ram_mb":107.31},
+      {"timestamp":"2026-11-27 06:50:52","battery_pct":53.0,"temp_raw":3.11,"temp_c":31.1,"app_ram_mb":79.39,"svc_ram_mb":14.66,"total_ram_mb":107.36},
+      {"timestamp":"2026-11-27 07:00:52","battery_pct":53.0,"temp_raw":2.99,"temp_c":29.9,"app_ram_mb":80.63,"svc_ram_mb":14.67,"total_ram_mb":108.61},
+      {"timestamp":"2026-11-27 07:10:53","battery_pct":53.0,"temp_raw":2.99,"temp_c":29.9,"app_ram_mb":80.69,"svc_ram_mb":14.68,"total_ram_mb":108.68},
+      {"timestamp":"2026-11-27 07:20:53","battery_pct":52.0,"temp_raw":2.97,"temp_c":29.7,"app_ram_mb":80.7,"svc_ram_mb":14.68,"total_ram_mb":108.7},
+      {"timestamp":"2026-11-27 07:30:54","battery_pct":52.0,"temp_raw":2.97,"temp_c":29.7,"app_ram_mb":80.73,"svc_ram_mb":14.67,"total_ram_mb":108.72},
+      {"timestamp":"2026-11-27 07:40:54","battery_pct":100.0,"temp_raw":0.0,"temp_c":0.0,"app_ram_mb":80.8,"svc_ram_mb":14.68,"total_ram_mb":108.8},
+      {"timestamp":"2026-11-27 07:50:59","battery_pct":51.0,"temp_raw":3.03,"temp_c":30.3,"app_ram_mb":48.55,"svc_ram_mb":11.29,"total_ram_mb":69.89},
+      {"timestamp":"2026-11-27 08:01:00","battery_pct":50.0,"temp_raw":2.98,"temp_c":29.8,"app_ram_mb":45.17,"svc_ram_mb":10.87,"total_ram_mb":65.7},
+      {"timestamp":"2026-11-27 08:11:00","battery_pct":50.0,"temp_raw":2.86,"temp_c":28.6,"app_ram_mb":45.18,"svc_ram_mb":10.88,"total_ram_mb":65.72},
+      {"timestamp":"2026-11-27 08:21:01","battery_pct":50.0,"temp_raw":2.98,"temp_c":29.8,"app_ram_mb":34.65,"svc_ram_mb":10.54,"total_ram_mb":54.4},
+      {"timestamp":"2026-11-27 08:31:01","battery_pct":48.0,"temp_raw":3.13,"temp_c":31.3,"app_ram_mb":28.05,"svc_ram_mb":9.45,"total_ram_mb":44.41},
+      {"timestamp":"2026-11-27 08:41:02","battery_pct":48.0,"temp_raw":3.13,"temp_c":31.3,"app_ram_mb":28.09,"svc_ram_mb":9.49,"total_ram_mb":44.58},
+      {"timestamp":"2026-11-27 08:51:02","battery_pct":47.0,"temp_raw":3.01,"temp_c":30.1,"app_ram_mb":28.15,"svc_ram_mb":9.49,"total_ram_mb":44.64},
+      {"timestamp":"2026-11-27 09:01:03","battery_pct":46.0,"temp_raw":2.94,"temp_c":29.4,"app_ram_mb":28.11,"svc_ram_mb":9.47,"total_ram_mb":44.56},
+      {"timestamp":"2026-11-27 09:11:03","battery_pct":46.0,"temp_raw":2.94,"temp_c":29.4,"app_ram_mb":28.25,"svc_ram_mb":9.48,"total_ram_mb":44.71},
+      {"timestamp":"2026-11-27 09:21:03","battery_pct":45.0,"temp_raw":3.02,"temp_c":30.2,"app_ram_mb":28.27,"svc_ram_mb":9.48,"total_ram_mb":44.74},
+      {"timestamp":"2026-11-27 09:31:04","battery_pct":45.0,"temp_raw":3.07,"temp_c":30.7,"app_ram_mb":19.85,"svc_ram_mb":9.48,"total_ram_mb":36.18},
+      {"timestamp":"2026-11-27 13:13:30","battery_pct":41.0,"temp_raw":2.65,"temp_c":26.5,"app_ram_mb":57.93,"svc_ram_mb":14.78,"total_ram_mb":86.28},
+      {"timestamp":"2026-11-27 13:23:31","battery_pct":40.0,"temp_raw":3.13,"temp_c":31.3,"app_ram_mb":80.98,"svc_ram_mb":14.86,"total_ram_mb":109.4},
+      {"timestamp":"2026-11-27 13:33:31","battery_pct":40.0,"temp_raw":3.33,"temp_c":33.3,"app_ram_mb":80.84,"svc_ram_mb":14.77,"total_ram_mb":109.04},
+      {"timestamp":"2026-11-27 13:43:32","battery_pct":39.0,"temp_raw":3.31,"temp_c":33.1,"app_ram_mb":18.71,"svc_ram_mb":10.92,"total_ram_mb":39.06},
+      {"timestamp":"2026-11-27 13:53:32","battery_pct":38.0,"temp_raw":3.45,"temp_c":34.5,"app_ram_mb":18.38,"svc_ram_mb":10.86,"total_ram_mb":38.54},
+      {"timestamp":"2026-11-27 14:03:33","battery_pct":37.0,"temp_raw":3.57,"temp_c":35.7,"app_ram_mb":18.48,"svc_ram_mb":10.86,"total_ram_mb":38.65},
+      {"timestamp":"2026-11-27 14:13:34","battery_pct":37.0,"temp_raw":3.57,"temp_c":35.7,"app_ram_mb":18.54,"svc_ram_mb":10.87,"total_ram_mb":38.73},
+      {"timestamp":"2026-11-27 14:23:34","battery_pct":36.0,"temp_raw":3.62,"temp_c":36.2,"app_ram_mb":32.86,"svc_ram_mb":10.88,"total_ram_mb":53.06}
+    ];
+
+    // Assign Session IDs (1..9) by splitting on gaps > 30 minutes
+    const ENRICHED_LOGS = [];
+    let currentSessionId = 1;
+    RAW_LOGS.forEach((row, idx) => {
+      if (idx > 0) {
+        const prevMs = new Date(RAW_LOGS[idx - 1].timestamp.replace(' ', 'T')).getTime();
+        const currMs = new Date(row.timestamp.replace(' ', 'T')).getTime();
+        if ((currMs - prevMs) / 60000 > 30) {
+          currentSessionId++;
+        }
+      }
+      const isGlitch = (row.battery_pct === 100.0 && row.temp_c === 0.0);
+      ENRICHED_LOGS.push({
+        ...row,
+        index: idx + 1,
+        session: currentSessionId,
+        isGlitch
+      });
+    });
+
+    // Session-level metadata & exact plotted metrics matching the report
+    const SESSION_META = [
+      { id: 1, dateLabel: 'Nov 20', logsCount: 2, window: '12:22–12:32', durationMin: 10, startBat: 28, endBat: 27, usedBat: 1, drainRate: 6.00, avgTemp: 33.6, maxTemp: 34.0, totalRam: null, appRam: null, svcRam: null, batCleaned: 27.5, batRaw: 27.5 },
+      { id: 2, dateLabel: 'Nov 20', logsCount: 1, window: '13:37', durationMin: 0, startBat: 16, endBat: 16, usedBat: 0, drainRate: null, avgTemp: 34.7, maxTemp: 34.7, totalRam: 13.4, appRam: 0.0, svcRam: 0.0, batCleaned: 16.0, batRaw: 16.0 },
+      { id: 3, dateLabel: 'Nov 22', logsCount: 1, window: '16:15', durationMin: 0, startBat: 19, endBat: 19, usedBat: 0, drainRate: null, avgTemp: 31.2, maxTemp: 31.2, totalRam: 79.0, appRam: 65.6, svcRam: 0.0, batCleaned: 19.0, batRaw: 19.0 },
+      { id: 4, dateLabel: 'Nov 23', logsCount: 2, window: '13:58–14:08', durationMin: 10, startBat: 17, endBat: 17, usedBat: 0, drainRate: 0.00, avgTemp: 35.7, maxTemp: 35.7, totalRam: 86.5, appRam: 58.5, svcRam: 14.5, batCleaned: 17.0, batRaw: 58.5 },
+      { id: 5, dateLabel: 'Nov 25', logsCount: 11, window: '19:47–21:27', durationMin: 100, startBat: 71, endBat: 56, usedBat: 15, drainRate: 8.99, avgTemp: 34.3, maxTemp: 37.1, totalRam: 74.8, appRam: 50.7, svcRam: 12.8, batCleaned: 63.5, batRaw: 63.5 },
+      { id: 6, dateLabel: 'Nov 26', logsCount: 10, window: '07:05–08:35', durationMin: 90, startBat: 47, endBat: 43, usedBat: 4, drainRate: 2.66, avgTemp: 29.2, maxTemp: 30.3, totalRam: 71.5, appRam: 48.2, svcRam: 12.3, batCleaned: 44.9, batRaw: 50.4 },
+      { id: 7, dateLabel: 'Nov 26', logsCount: 9, window: '12:21–13:41', durationMin: 80, startBat: 34, endBat: 26, usedBat: 8, drainRate: 5.99, avgTemp: 32.3, maxTemp: 36.8, totalRam: 56.9, appRam: 36.9, svcRam: 11.2, batCleaned: 30.1, batRaw: 30.1 },
+      { id: 8, dateLabel: 'Nov 27', logsCount: 19, window: '06:30–09:31', durationMin: 180, startBat: 54, endBat: 45, usedBat: 9, drainRate: 3.00, avgTemp: 30.4, maxTemp: 34.4, totalRam: 73.6, appRam: 51.4, svcRam: 12.0, batCleaned: 49.8, batRaw: 52.5 },
+      { id: 9, dateLabel: 'Nov 27', logsCount: 8, window: '13:13–14:23', durationMin: 70, startBat: 41, endBat: 36, usedBat: 5, drainRate: 4.28, avgTemp: 33.3, maxTemp: 36.2, totalRam: 64.1, appRam: 40.8, svcRam: 12.3, batCleaned: 38.5, batRaw: 38.5 }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & CUSTOM CHART PLUGINS
+    // =========================================================================
+    const state = {
+      viewMode: 'session', // 'session' | 'timeline'
+      filterGlitches: true,
+      showDrainOverlay: true,
+      selectedSession: 'ALL'
+    };
+
+    let ramChartInstance = null;
+    let tempChartInstance = null;
+    let batteryChartInstance = null;
+
+    // Register ChartDataLabels globally, disabled by default per dataset
+    Chart.register(ChartDataLabels);
+
+    // Custom Canvas Plugin for Reference Dotted Lines & Healthy Temp Shaded Zone
+    const technicalOverlaysPlugin = {
+      id: 'technicalOverlays',
+      beforeDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.y) return;
+        const { left, right } = chartArea;
+        const yScale = scales.y;
+
+        ctx.save();
+
+        // Draw Healthy Temp Zone (25°C - 38°C) on Temp Chart
+        if (chart.canvas.id === 'tempChart') {
+          const yTop = yScale.getPixelForValue(38);
+          const yBottom = yScale.getPixelForValue(25);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+          ctx.fillRect(left, yTop, right - left, yBottom - yTop);
+        }
+
+        // Draw Reference Dotted Horizontal Line
+        const refVal = chart.options.plugins?.technicalOverlays?.refValue;
+        const refColor = chart.options.plugins?.technicalOverlays?.refColor;
+        if (refVal !== undefined && refVal !== null) {
+          const yPos = yScale.getPixelForValue(refVal);
+          if (yPos >= chartArea.top && yPos <= chartArea.bottom) {
+            ctx.beginPath();
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = refColor || '#64748b';
+            ctx.moveTo(left, yPos);
+            ctx.lineTo(right, yPos);
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+    };
+    Chart.register(technicalOverlaysPlugin);
+
+    // =========================================================================
+    // 3. DATA BUILDERS FOR SESSION VIEW VS. TIMELINE VIEW
+    // =========================================================================
+    function getChartData() {
+      if (state.viewMode === 'session') {
+        const labels = SESSION_META.map(s => [
+          `Session ${s.id}`,
+          s.dateLabel,
+          `(${s.logsCount} ${s.logsCount === 1 ? 'log' : 'logs'})`
+        ]);
+
+        const batValues = SESSION_META.map(s => state.filterGlitches ? s.batCleaned : s.batRaw);
+        const batAvgRef = state.filterGlitches ? 44.8 : 47.4;
+
+        // Raw temp averages when glitches are included (S4 drops from 35.7 to 17.9, S6 from 29.2 to 26.3, S8 from 30.4 to 28.8)
+        const tempValues = state.filterGlitches
+          ? [33.6, 34.7, 31.2, 35.7, 34.3, 29.2, 32.3, 30.4, 33.3]
+          : [33.6, 34.7, 31.2, 17.9, 34.3, 26.3, 32.3, 28.8, 33.3];
+        const tempAvgRef = state.filterGlitches ? 31.9 : 30.4;
+
+        return {
+          labels,
+          ramTotal: SESSION_META.map(s => s.totalRam),
+          ramApp: SESSION_META.map(s => s.appRam),
+          ramSvc: SESSION_META.map(s => s.svcRam),
+          ramAvgRef: 69.3,
+          tempValues,
+          tempAvgRef,
+          batValues,
+          batAvgRef,
+          drainRates: SESSION_META.map(s => s.drainRate),
+          metaList: SESSION_META
+        };
+      } else {
+        // Timeline View (All 63 logs, with glitch points masked if filterGlitches is checked)
+        const labels = ENRICHED_LOGS.map(r => {
+          const parts = r.timestamp.split(' ');
+          return [`S${r.session} • ${parts[0].slice(5)}`, parts[1].slice(0, 5)];
+        });
+
+        const batValues = ENRICHED_LOGS.map(r => (state.filterGlitches && r.isGlitch) ? null : r.battery_pct);
+        const tempValues = ENRICHED_LOGS.map(r => (state.filterGlitches && r.isGlitch) ? null : r.temp_c);
+
+        return {
+          labels,
+          ramTotal: ENRICHED_LOGS.map(r => r.total_ram_mb),
+          ramApp: ENRICHED_LOGS.map(r => r.app_ram_mb),
+          ramSvc: ENRICHED_LOGS.map(r => r.svc_ram_mb),
+          ramAvgRef: 69.3,
+          tempValues,
+          tempAvgRef: state.filterGlitches ? 31.9 : 30.4,
+          batValues,
+          batAvgRef: state.filterGlitches ? 44.8 : 47.4,
+          drainRates: [],
+          metaList: ENRICHED_LOGS
+        };
+      }
+    }
+
+    // =========================================================================
+    // 4. CHART RENDERING & SYNCHRONIZATION
+    // =========================================================================
+    function buildTooltipCallback(chartType) {
+      return {
+        title(items) {
+          if (!items.length) return '';
+          const idx = items[0].dataIndex;
+          if (state.viewMode === 'session') {
+            const s = SESSION_META[idx];
+            return `Session ${s.id} • ${s.dateLabel} (${s.window})`;
+          } else {
+            const r = ENRICHED_LOGS[idx];
+            return `Session ${r.session} • ${r.timestamp}${r.isGlitch ? ' [SENSOR GLITCH]' : ''}`;
+          }
+        },
+        afterBody(items) {
+          if (!items.length) return [];
+          const idx = items[0].dataIndex;
+          if (state.viewMode === 'session') {
+            const s = SESSION_META[idx];
+            const lines = [
+              `─────────────────────────────`,
+              `Battery: ${s.startBat}% → ${s.endBat}% (Used: ${s.usedBat}%)`,
+              `Drain Rate: ${s.drainRate !== null ? s.drainRate.toFixed(2) + '%/hr' : 'N/A (Single log)'}`,
+              `Temp Avg/Max: ${s.avgTemp.toFixed(1)}°C / ${s.maxTemp.toFixed(1)}°C`
+            ];
+            if (s.totalRam !== null) {
+              lines.push(`RAM (Tot/App/Svc): ${s.totalRam} / ${s.appRam} / ${s.svcRam} MB`);
+            } else {
+              lines.push(`RAM: Legacy system-wide log`);
+            }
+            return lines;
+          } else {
+            const r = ENRICHED_LOGS[idx];
+            const s = SESSION_META[r.session - 1];
+            return [
+              `─────────────────────────────`,
+              `Session ${s.id} Window: ${s.window} (Used: ${s.usedBat}%)`,
+              `Battery: ${r.battery_pct}% | Temp: ${r.temp_c.toFixed(1)}°C`,
+              r.total_ram_mb !== null
+                ? `RAM: ${r.total_ram_mb} MB (App ${r.app_ram_mb} / Svc ${r.svc_ram_mb})`
+                : `RAM: Legacy format`
+            ];
+          }
+        }
+      };
+    }
+
+    function handleChartClick(event, elements) {
+      if (!elements || !elements.length) return;
+      const idx = elements[0].index;
+      const sessionId = state.viewMode === 'session'
+        ? SESSION_META[idx].id
+        : ENRICHED_LOGS[idx].session;
+      setSelectedSession(String(sessionId));
+    }
+
+    function renderAllCharts() {
+      const data = getChartData();
+      const isSession = state.viewMode === 'session';
+
+      // Update Legend & KPI text based on glitch filter
+      document.getElementById('kpiBatBadge').textContent = state.filterGlitches ? 'Cleaned' : 'Raw Unfiltered';
+      document.getElementById('kpiBatBadge').className = state.filterGlitches
+        ? 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+      document.getElementById('kpiBatAvg').textContent = state.filterGlitches ? 'Avg 44.8%' : 'Avg 47.4%';
+      document.getElementById('kpiBatRange').textContent = state.filterGlitches ? '(Range: 16% – 71%)' : '(Range: 16% – 100%)';
+      document.getElementById('kpiTempAvg').textContent = state.filterGlitches ? 'Avg 31.9°C' : 'Avg 30.4°C';
+
+      document.getElementById('tempLegendLabel').textContent = isSession ? 'Session Avg Temp (°C)' : 'Logged Battery Temp (°C)';
+      document.getElementById('tempAvgLegendText').textContent = `Overall Avg Temp (${data.tempAvgRef.toFixed(1)}°C — Normal)`;
+      document.getElementById('batLegendLabel').textContent = isSession ? 'Session Avg Battery (%)' : 'Logged Battery Level (%)';
+      document.getElementById('batAvgLegendText').textContent = `Overall Avg Battery (${data.batAvgRef.toFixed(1)}%)`;
+
+      // Destroy prior chart instances before re-creating
+      if (ramChartInstance) ramChartInstance.destroy();
+      if (tempChartInstance) tempChartInstance.destroy();
+      if (batteryChartInstance) batteryChartInstance.destroy();
+
+      const commonGrid = {
+        color: '#e2e8f0',
+        drawTicks: true
+      };
+
+      const commonTooltip = {
+        backgroundColor: 'rgba(15, 23, 42, 0.94)',
+        titleFont: { family: 'Inter', size: 12, weight: '700' },
+        bodyFont: { family: 'Inter', size: 11.5 },
+        padding: 10,
+        cornerRadius: 6,
+        displayColors: true
+      };
+
+      // -----------------------------------------------------------------------
+      // PANEL 1: RAM USAGE (MB)
+      // -----------------------------------------------------------------------
+      const ramCtx = document.getElementById('ramChart').getContext('2d');
+      ramChartInstance = new Chart(ramCtx, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: 'Total Tracked RAM (MB)',
+              data: data.ramTotal,
+              borderColor: '#1f77b4',
+              backgroundColor: '#1f77b4',
+              borderWidth: 2.4,
+              pointRadius: isSession ? 4.5 : 2.5,
+              pointHoverRadius: 6,
+              pointStyle: 'circle',
+              tension: 0,
+              spanGaps: false,
+              datalabels: {
+                display: isSession,
+                align: 'top',
+                offset: 5,
+                color: '#1f77b4',
+                font: { family: 'Inter', weight: '600', size: 10.5 },
+                formatter: (v) => v !== null ? `${v.toFixed(1)} MB` : ''
+              }
+            },
+            {
+              label: 'App / NetGuard RAM (MB)',
+              data: data.ramApp,
+              borderColor: '#2ca02c',
+              backgroundColor: '#2ca02c',
+              borderWidth: 2,
+              borderDash: [6, 4],
+              pointRadius: isSession ? 4.5 : 2,
+              pointHoverRadius: 6,
+              pointStyle: 'rect',
+              tension: 0,
+              spanGaps: false,
+              datalabels: { display: false }
+            },
+            {
+              label: 'Service RAM (MB)',
+              data: data.ramSvc,
+              borderColor: '#7b4173',
+              backgroundColor: '#7b4173',
+              borderWidth: 2,
+              borderDash: [8, 4, 2, 4],
+              pointRadius: isSession ? 5 : 2.5,
+              pointHoverRadius: 6,
+              pointStyle: 'triangle',
+              tension: 0,
+              spanGaps: false,
+              datalabels: { display: false }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: handleChartClick,
+          interaction: { mode: 'index', intersect: false },
+          layout: { padding: { top: 18, right: 16, left: 4, bottom: 0 } },
+          plugins: {
+            legend: { display: false },
+            technicalOverlays: { refValue: data.ramAvgRef, refColor: '#4b8bbe' },
+            tooltip: { ...commonTooltip, callbacks: buildTooltipCallback('ram') }
+          },
+          scales: {
+            x: {
+              grid: commonGrid,
+              ticks: { display: false } // Synchronized with bottom chart
+            },
+            y: {
+              min: -6,
+              max: 112,
+              ticks: {
+                stepSize: 20,
+                font: { family: 'Inter', size: 11 },
+                color: '#475569',
+                callback: (v) => v >= 0 && v <= 100 ? v : ''
+              },
+              grid: commonGrid,
+              title: {
+                display: true,
+                text: 'RAM Usage (MB)',
+                font: { family: 'Inter', size: 11.5, weight: '600' },
+                color: '#334155'
+              }
+            }
+          }
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // PANEL 2: BATTERY TEMP (°C)
+      // -----------------------------------------------------------------------
+      const tempCtx = document.getElementById('tempChart').getContext('2d');
+      tempChartInstance = new Chart(tempCtx, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: isSession ? 'Session Avg Temp (°C)' : 'Battery Temp (°C)',
+              data: data.tempValues,
+              borderColor: '#d64527',
+              backgroundColor: '#d64527',
+              borderWidth: 2.4,
+              pointRadius: isSession ? 4.5 : 2.5,
+              pointHoverRadius: 6,
+              pointStyle: 'circle',
+              tension: 0,
+              spanGaps: true,
+              datalabels: {
+                display: isSession,
+                align: (ctx) => {
+                  const val = ctx.dataset.data[ctx.dataIndex];
+                  return val < 32 ? 'bottom' : 'top';
+                },
+                offset: 5,
+                color: '#b8371c',
+                font: { family: 'Inter', weight: '600', size: 10.5 },
+                formatter: (v) => v !== null ? `${v.toFixed(1)}°C` : ''
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: handleChartClick,
+          interaction: { mode: 'index', intersect: false },
+          layout: { padding: { top: 18, right: 16, left: 4, bottom: 0 } },
+          plugins: {
+            legend: { display: false },
+            technicalOverlays: { refValue: data.tempAvgRef, refColor: '#8c3b2b' },
+            tooltip: { ...commonTooltip, callbacks: buildTooltipCallback('temp') }
+          },
+          scales: {
+            x: {
+              grid: commonGrid,
+              ticks: { display: false }
+            },
+            y: {
+              min: state.filterGlitches ? 24.5 : 0,
+              max: 40.5,
+              ticks: {
+                stepSize: state.filterGlitches ? 2 : 5,
+                font: { family: 'Inter', size: 11 },
+                color: '#475569'
+              },
+              grid: commonGrid,
+              title: {
+                display: true,
+                text: 'Battery Temp (°C)',
+                font: { family: 'Inter', size: 11.5, weight: '600' },
+                color: '#334155'
+              }
+            }
+          }
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // PANEL 3: BATTERY LEVEL (%) & DRAIN CONCENTRATION
+      // -----------------------------------------------------------------------
+      const batDatasets = [
+        {
+          type: 'line',
+          label: isSession ? 'Session Avg Battery (%)' : 'Battery Level (%)',
+          data: data.batValues,
+          borderColor: '#d98218',
+          backgroundColor: 'rgba(234, 179, 8, 0.16)',
+          fill: true,
+          borderWidth: 2.5,
+          pointRadius: isSession ? 5 : 2.5,
+          pointHoverRadius: 6.5,
+          pointBackgroundColor: '#d98218',
+          tension: 0,
+          spanGaps: true,
+          yAxisID: 'y',
+          order: 1,
+          datalabels: {
+            display: isSession,
+            align: (ctx) => {
+              const v = ctx.dataset.data[ctx.dataIndex];
+              return v < 32 ? 'bottom' : 'top';
+            },
+            offset: 5,
+            color: '#9a5b13',
+            font: { family: 'Inter', weight: '700', size: 10.5 },
+            formatter: (v) => v !== null ? `${Math.round(v)}%` : ''
+          }
+        }
+      ];
+
+      if (isSession && state.showDrainOverlay) {
+        batDatasets.push({
+          type: 'bar',
+          label: 'Drain Rate (%/hr)',
+          data: data.drainRates,
+          backgroundColor: 'rgba(225, 29, 72, 0.16)',
+          borderColor: 'rgba(225, 29, 72, 0.65)',
+          borderWidth: 1.2,
+          borderRadius: 4,
+          barThickness: 22,
+          yAxisID: 'yDrain',
+          order: 2,
+          datalabels: {
+            display: true,
+            anchor: 'end',
+            align: 'end',
+            offset: 1,
+            color: '#be123c',
+            font: { family: 'Inter', weight: '600', size: 9.5 },
+            formatter: (v) => (v !== null && v > 0) ? `${v.toFixed(1)}%/h` : ''
+          }
+        });
+      }
+
+      const batCtx = document.getElementById('batteryChart').getContext('2d');
+      batteryChartInstance = new Chart(batCtx, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: batDatasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: handleChartClick,
+          interaction: { mode: 'index', intersect: false },
+          layout: { padding: { top: 18, right: (isSession && state.showDrainOverlay) ? 6 : 16, left: 4, bottom: 2 } },
+          plugins: {
+            legend: { display: false },
+            technicalOverlays: { refValue: data.batAvgRef, refColor: '#9a5b13' },
+            tooltip: { ...commonTooltip, callbacks: buildTooltipCallback('battery') }
+          },
+          scales: {
+            x: {
+              grid: commonGrid,
+              ticks: {
+                font: { family: 'Inter', size: 10.5 },
+                color: '#334155',
+                maxRotation: isSession ? 0 : 45,
+                autoSkip: !isSession,
+                maxTicksLimit: isSession ? 9 : 16
+              }
+            },
+            y: {
+              min: 0,
+              max: state.filterGlitches ? 82 : 108,
+              ticks: {
+                stepSize: state.filterGlitches ? 10 : 20,
+                font: { family: 'Inter', size: 11 },
+                color: '#475569'
+              },
+              grid: commonGrid,
+              title: {
+                display: true,
+                text: 'Battery Level (%)',
+                font: { family: 'Inter', size: 11.5, weight: '600' },
+                color: '#334155'
+              }
+            },
+            yDrain: {
+              display: isSession && state.showDrainOverlay,
+              position: 'right',
+              min: 0,
+              max: 14,
+              grid: { drawOnChartArea: false },
+              ticks: {
+                stepSize: 2,
+                font: { family: 'Inter', size: 10.5 },
+                color: '#be123c',
+                callback: (v) => `${v}%/h`
+              },
+              title: {
+                display: true,
+                text: 'Drain Rate (%/hr)',
+                font: { family: 'Inter', size: 11, weight: '600' },
+                color: '#be123c'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. TELEMETRY LOG TABLE & SESSION FILTERING
+    // =========================================================================
+    function setSelectedSession(sessionVal) {
+      state.selectedSession = sessionVal;
+      document.getElementById('sessionFilterSelect').value = sessionVal;
+      renderLogTable();
+    }
+
+    function renderLogTable() {
+      const tbody = document.getElementById('logTableBody');
+      const banner = document.getElementById('selectedSessionBanner');
+      const detailsEl = document.getElementById('selectedSessionDetails');
+      const drainPill = document.getElementById('selectedSessionDrainPill');
+
+      let filteredRows = ENRICHED_LOGS;
+      if (state.selectedSession !== 'ALL') {
+        const sId = Number(state.selectedSession);
+        filteredRows = ENRICHED_LOGS.filter(r => r.session === sId);
+        const sMeta = SESSION_META[sId - 1];
+        banner.classList.remove('hidden');
+        detailsEl.innerHTML = `<strong>Session ${sMeta.id} (${sMeta.dateLabel} • ${sMeta.window})</strong> — Battery: <span class="text-amber-700 font-bold">${sMeta.startBat}% → ${sMeta.endBat}%</span> (Used: <strong>${sMeta.usedBat}%</strong> over ${sMeta.durationMin} min) • Avg Temp: <strong>${sMeta.avgTemp}°C</strong>`;
+        drainPill.textContent = sMeta.drainRate !== null ? `Drain Rate: ${sMeta.drainRate.toFixed(2)}%/hr` : 'Single Log Snapshot';
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      document.getElementById('tableCountBadge').textContent = `${filteredRows.length} ${filteredRows.length === 1 ? 'log' : 'logs'}`;
+
+      let prevValidBat = null;
+      const htmlRows = filteredRows.map((r) => {
+        let deltaStr = '—';
+        let deltaClass = 'text-slate-400';
+
+        if (!r.isGlitch) {
+          if (prevValidBat !== null) {
+            const diff = r.battery_pct - prevValidBat;
+            if (diff < 0) {
+              deltaStr = `${diff}%`;
+              deltaClass = 'text-rose-600 font-semibold';
+            } else if (diff > 0) {
+              deltaStr = `+${diff}%`;
+              deltaClass = 'text-emerald-600 font-semibold';
+            } else {
+              deltaStr = '0%';
+            }
+          }
+          prevValidBat = r.battery_pct;
+        }
+
+        const rowBg = r.isGlitch ? 'bg-rose-50/60 text-slate-400' : 'hover:bg-slate-50';
+        const statusBadge = r.isGlitch
+          ? `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-200">Sensor Glitch</span>`
+          : (r.total_ram_mb === null
+              ? `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600">Legacy RAM</span>`
+              : `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Valid</span>`);
+
+        return `
+          <tr class="${rowBg}">
+            <td class="py-2 px-3.5 font-semibold text-slate-800">S${r.session}</td>
+            <td class="py-2 px-3.5 font-mono text-xs">${r.timestamp}</td>
+            <td class="py-2 px-3.5 font-semibold ${r.isGlitch ? 'line-through text-rose-500' : 'text-amber-700'}">${r.battery_pct.toFixed(0)}%</td>
+            <td class="py-2 px-3.5 ${deltaClass}">${deltaStr}</td>
+            <td class="py-2 px-3.5 ${r.isGlitch ? 'line-through text-rose-500' : ''}">${r.temp_c.toFixed(1)}°C</td>
+            <td class="py-2 px-3.5 font-medium">${r.total_ram_mb !== null ? r.total_ram_mb.toFixed(2) + ' MB' : '—'}</td>
+            <td class="py-2 px-3.5">${r.app_ram_mb !== null ? r.app_ram_mb.toFixed(2) + ' MB' : '—'}</td>
+            <td class="py-2 px-3.5">${r.svc_ram_mb !== null ? r.svc_ram_mb.toFixed(2) + ' MB' : '—'}</td>
+            <td class="py-2 px-3.5">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.innerHTML = htmlRows;
+    }
+
+    // =========================================================================
+    // 6. HIGH-RESOLUTION COMPOSITE PNG & STANDALONE HTML EXPORT
+    // =========================================================================
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 3200);
+    }
+
+    function downloadCompositePng() {
+      const c1 = document.getElementById('ramChart');
+      const c2 = document.getElementById('tempChart');
+      const c3 = document.getElementById('batteryChart');
+
+      const scale = 2; // Crisp 2x retina output
+      const width = Math.max(c1.width, c2.width, c3.width);
+      const headerHeight = 96 * scale;
+      const legendHeight = 32 * scale;
+      const gap = 16 * scale;
+      const footerHeight = 58 * scale;
+      const totalHeight = headerHeight + (legendHeight * 3) + c1.height + c2.height + c3.height + (gap * 3) + footerHeight;
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = width + (48 * scale);
+      outCanvas.height = totalHeight;
+      const ctx = outCanvas.getContext('2d');
+
+      // White background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+      const padX = 24 * scale;
+      let cursorY = 34 * scale;
+
+      // Report Main Title
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 ${20 * scale}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('NetGuard Performance Log — Session-Average Overview (Real Units)', outCanvas.width / 2, cursorY);
+
+      cursorY += 24 * scale;
+      ctx.fillStyle = '#475569';
+      ctx.font = `500 ${12 * scale}px Inter, sans-serif`;
+      const filterStatus = state.filterGlitches ? 'Sensor Glitches Filtered (Cleaned)' : 'Raw Unfiltered Sensor Data';
+      ctx.fillText(`Total Active Battery Used: 42% (9.01 hrs • Avg 4.66%/hr)  |  Avg Temp: 31.9°C  |  Avg RAM: 69.3 MB  |  ${filterStatus}`, outCanvas.width / 2, cursorY);
+
+      cursorY += 28 * scale;
+
+      // Helper to draw panel header + canvas
+      const drawPanel = (legendText, sourceCanvas) => {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(padX, cursorY, width, legendHeight);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1 * scale;
+        ctx.strokeRect(padX, cursorY, width, legendHeight + sourceCanvas.height);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = `600 ${11.5 * scale}px Inter, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(legendText, padX + (12 * scale), cursorY + (20 * scale));
+        cursorY += legendHeight;
+
+        ctx.drawImage(sourceCanvas, padX, cursorY);
+        cursorY += sourceCanvas.height + gap;
+      };
+
+      drawPanel('● Total Tracked RAM (MB)    ■ App / NetGuard RAM (MB)    ▲ Service RAM (MB)    ⋯ Overall Avg Total RAM (69.3 MB)', c1);
+      drawPanel('■ Healthy Temp Zone (25°C – 38°C)    ● Session Avg Temp (°C)    ⋯ Overall Avg Temp (31.9°C — Normal)', c2);
+      drawPanel(`● Session Avg Battery (%)    ▮ Drain Rate (%/hr)    ⋯ Overall Avg Battery (${state.filterGlitches ? '44.8%' : '47.4%'})`, c3);
+
+      // Summary Footer
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 ${11 * scale}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Generated from netguard_perf_log.csv (Nov 20 – Nov 27, 2026 • 63 Interval Logs)', outCanvas.width / 2, cursorY + (14 * scale));
+
+      const link = document.createElement('a');
+      link.download = `NetGuard_Performance_Report_${state.viewMode}_${state.filterGlitches ? 'cleaned' : 'raw'}.png`;
+      link.href = outCanvas.toDataURL('image/png');
+      link.click();
+      showToast('High-resolution PNG report downloaded!');
+    }
+
+    function downloadStandaloneHtml() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'NetGuard_Performance_Dashboard.html';
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('Standalone interactive HTML dashboard downloaded!');
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('modeSessionBtn').addEventListener('click', () => {
+      state.viewMode = 'session';
+      document.getElementById('modeSessionBtn').className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-md bg-white text-slate-900 shadow-sm transition cursor-pointer';
+      document.getElementById('modeTimelineBtn').className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      document.getElementById('drainOverlayLabel').classList.remove('opacity-40', 'pointer-events-none');
+      document.getElementById('drainLegendItem').classList.remove('hidden');
+      renderAllCharts();
+    });
+
+    document.getElementById('modeTimelineBtn').addEventListener('click', () => {
+      state.viewMode = 'timeline';
+      document.getElementById('modeTimelineBtn').className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-md bg-white text-slate-900 shadow-sm transition cursor-pointer';
+      document.getElementById('modeSessionBtn').className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      document.getElementById('drainOverlayLabel').classList.add('opacity-40', 'pointer-events-none');
+      document.getElementById('drainLegendItem').classList.add('hidden');
+      renderAllCharts();
+    });
+
+    document.getElementById('toggleGlitchFilter').addEventListener('change', (e) => {
+      state.filterGlitches = e.target.checked;
+      renderAllCharts();
+    });
+
+    document.getElementById('toggleDrainOverlay').addEventListener('change', (e) => {
+      state.showDrainOverlay = e.target.checked;
+      document.getElementById('drainLegendItem').style.display = state.showDrainOverlay ? 'inline-flex' : 'none';
+      renderAllCharts();
+    });
+
+    document.getElementById('sessionFilterSelect').addEventListener('change', (e) => {
+      setSelectedSession(e.target.value);
+    });
+
+    document.getElementById('btnResetFilter').addEventListener('click', () => {
+      setSelectedSession('ALL');
+    });
+
+    document.getElementById('btnDownloadPng').addEventListener('click', downloadCompositePng);
+    document.getElementById('btnDownloadHtml').addEventListener('click', downloadStandaloneHtml);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAllCharts();
+      renderLogTable();
+    });
+  </script>
+
+</body></html>

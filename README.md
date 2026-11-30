@@ -58,6 +58,8 @@ python collector.py
 - click here for detailed framework compute and battery consumption detailes:
 <a href="http://13.201.10.40:9002/" target="_blank">detailes</a>
 
+- included the html in documents/screenshorts check it out
+
 ![Completely Offline Preview](documents/screenshorts/NetGuard_Performance_Report_session_cleaned.png)
 
 - centralized zoned map with network score.
@@ -72,6 +74,8 @@ python collector.py
 - Smart network preduction
 - click here for detailed framework compute and batter consumption detailes:
 <a href="http://13.201.10.40:9003/" target="_blank">detailes</a>
+
+- included the html in documents/screenshorts check it out
 
 ![Completely Offline Preview](documents/screenshorts/cellular_connectivity_4tier_dashboard.png)
 
