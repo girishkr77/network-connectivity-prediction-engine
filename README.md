@@ -56,7 +56,7 @@ python collector.py
 
 - Completely Offline and Optimized
 - click here for detailed framework compute and battery consumption detailes:
-<a href="http://web-traffic-balancer-230177058.ap-south-1.elb.amazonaws.com:81/" target="_blank">detailes</a>
+<a href="web-traffic-balancer-1674747677.ap-southeast-2.elb.amazonaws.com:81/" target="_blank">detailes</a>
 
 ![Completely Offline Preview](documents/screenshorts/NetGuard_Performance_Report_session_cleaned.png)
 
